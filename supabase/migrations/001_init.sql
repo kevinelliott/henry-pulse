@@ -1,0 +1,10 @@
+create table profiles (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users unique not null, business_name text not null default 'My Business', created_at timestamptz default now());
+create table surveys (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users not null, title text not null, slug text unique not null, nps_question text default 'How likely are you to recommend us?', is_active boolean default true, created_at timestamptz default now());
+create table responses (id uuid primary key default gen_random_uuid(), survey_id uuid references surveys not null, score int not null check(score >= 0 and score <= 10), comment text, respondent_email text, ip_address text, created_at timestamptz default now());
+alter table profiles enable row level security;
+alter table surveys enable row level security;
+alter table responses enable row level security;
+create policy "users own profiles" on profiles for all using (auth.uid() = user_id);
+create policy "users own surveys" on surveys for all using (auth.uid() = user_id);
+create policy "users own responses" on responses for all using (auth.uid() = (select user_id from surveys where id = survey_id));
+create policy "public submit responses" on responses for insert with check (true);
